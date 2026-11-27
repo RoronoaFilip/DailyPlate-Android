@@ -457,7 +457,7 @@ private fun AddEntryDialog(
         },
         confirmButton = { TextButton(onClick = {
             val food = selected ?: return@TextButton
-            amount.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }?.let { onSave(food.toDomain(), meal, it) }
+            amount.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }?.let { onSave(food, meal, it) }
         }) { Text("Add") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
