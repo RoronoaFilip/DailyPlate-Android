@@ -3,6 +3,12 @@
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Existing published release tag to attach the APK to (for example v1.2.3)
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -11,7 +17,19 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate release tag
+        env:
+          VERSION: ${{ github.event.release.tag_name || inputs.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Version must look like v1.2.3 or v1.2.3-beta.1 (got: $VERSION)"
+            exit 1
+          fi
+          gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag_name || github.ref }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -24,12 +42,12 @@ jobs:
           gradle-version: "8.14.3"
       - name: Build release APK
         env:
-          VERSION: ${{ github.event.release.tag_name }}
+          VERSION: ${{ github.event.release.tag_name || inputs.tag_name }}
         run: gradle -PdailyplateVersion="${VERSION#v}" :app:assembleRelease
       - name: Attach APK to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ github.event.release.tag_name }}
+          VERSION: ${{ github.event.release.tag_name || inputs.tag_name }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "DailyPlate-${VERSION}-android.apk"
           gh release upload "$VERSION" "DailyPlate-${VERSION}-android.apk" --repo "${{ github.repository }}" --clobber
