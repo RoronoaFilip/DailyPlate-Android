@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: Existing published release tag to attach the APK to (for example v1.2.3)
+        description: Existing published release tag to attach the APK to (for example 1.2.3 (optional leading v))
         required: true
         type: string
 
@@ -51,4 +51,3 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk "DailyPlate-${VERSION}-android.apk"
           gh release upload "$VERSION" "DailyPlate-${VERSION}-android.apk" --repo "${{ github.repository }}" --clobber
-
