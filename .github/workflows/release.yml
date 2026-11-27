@@ -1,0 +1,35 @@
+﻿name: Android Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14.3"
+      - name: Build release APK
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        run: gradle -PdailyplateVersion="${VERSION#v}" :app:assembleRelease
+      - name: Attach APK to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "DailyPlate-${VERSION}-android.apk"
+          gh release upload "$VERSION" "DailyPlate-${VERSION}-android.apk" --repo "${{ github.repository }}" --clobber
