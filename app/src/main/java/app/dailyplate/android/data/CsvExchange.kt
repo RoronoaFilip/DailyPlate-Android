@@ -38,9 +38,12 @@ fun exportDiaryCsv(entries: List<DiaryEntryEntity>): String = buildString {
     entries.forEach { entry ->
         val amount = entry.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO
         val nutrients = entry.snapshot.forQuantity(amount, Basis.parse(entry.basis))
-        appendCsvRow(listOf(entry.date, entry.meal, entry.name, entry.amount, nutrients.calories,
-            nutrients.protein, nutrients.carbohydrates, nutrients.fat, nutrients.fiber,
-            nutrients.saturatedFat, nutrients.sugars, nutrients.omega3, nutrients.omega6))
+        appendCsvRow(listOf(entry.date, entry.meal, entry.name, entry.amount,
+            nutrients.calories.toDiaryCsvValue(), nutrients.protein.toDiaryCsvValue(),
+            nutrients.carbohydrates.toDiaryCsvValue(), nutrients.fat.toDiaryCsvValue(),
+            nutrients.fiber.toDiaryCsvValue(), nutrients.saturatedFat.toDiaryCsvValue(),
+            nutrients.sugars.toDiaryCsvValue(), nutrients.omega3.toDiaryCsvValue(),
+            nutrients.omega6.toDiaryCsvValue()))
     }
 }
 
@@ -249,6 +252,11 @@ private fun decimalField(row: List<String>, keys: List<String>, vararg names: St
 }
 
 private fun key(value: String) = value.trim().lowercase().filter(Char::isLetterOrDigit)
+
+private fun BigDecimal.toDiaryCsvValue(): String {
+    val normalized = stripTrailingZeros()
+    return (if (normalized.scale() < 1) normalized.setScale(1) else normalized).toPlainString()
+}
 
 private fun StringBuilder.appendCsvRow(values: List<Any>) {
     append(values.joinToString(",") { value ->

@@ -10,8 +10,8 @@ class NutritionTest {
         val result = Nutrients(calories = bd("250"), protein = bd("10"))
             .forQuantity(bd("150"), Basis.GRAMS)
 
-        assertEquals(bd("375"), result.calories)
-        assertEquals(bd("15"), result.protein)
+        assertEquals(0, result.calories.compareTo(bd("375")))
+        assertEquals(0, result.protein.compareTo(bd("15")))
     }
 
     @Test
