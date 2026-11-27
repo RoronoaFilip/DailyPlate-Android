@@ -1,12 +1,14 @@
 ﻿name: Android Release
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - 'v*'
+      - '[0-9]*'
   workflow_dispatch:
     inputs:
       tag_name:
-        description: Existing published release tag to attach the APK to (for example 1.2.3 (optional leading v))
+        description: Version tag to build and release (for example 1.2.3 or v1.2.3)
         required: true
         type: string
 
@@ -19,17 +21,15 @@ jobs:
     steps:
       - name: Validate release tag
         env:
-          VERSION: ${{ github.event.release.tag_name || inputs.tag_name }}
-          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.tag_name || github.ref_name }}
         run: |
           if ! [[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
             echo "::error::Version must look like 1.2.3 or 1.2.3-beta.1; a leading v is optional (got: $VERSION)"
             exit 1
           fi
-          gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag_name || github.ref }}
+          ref: ${{ inputs.tag_name || github.ref }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -42,12 +42,17 @@ jobs:
           gradle-version: "8.14.3"
       - name: Build release APK
         env:
-          VERSION: ${{ github.event.release.tag_name || inputs.tag_name }}
+          VERSION: ${{ inputs.tag_name || github.ref_name }}
         run: gradle -PdailyplateVersion="${VERSION#v}" :app:assembleRelease
       - name: Attach APK to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ github.event.release.tag_name || inputs.tag_name }}
+          VERSION: ${{ inputs.tag_name || github.ref_name }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "DailyPlate-${VERSION}-android.apk"
-          gh release upload "$VERSION" "DailyPlate-${VERSION}-android.apk" --repo "${{ github.repository }}" --clobber
+          APK_NAME="DailyPlate-${VERSION#v}-android.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "$APK_NAME" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$VERSION" "$APK_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --title "$VERSION"
+          fi

@@ -2,7 +2,6 @@ package app.dailyplate.android.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index

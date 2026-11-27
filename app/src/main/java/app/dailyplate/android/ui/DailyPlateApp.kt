@@ -245,7 +245,7 @@ fun DailyPlateApp(repository: DailyPlateRepository) {
                 scope.launch { importResult = runCatching { importCsv(repository, text, importFallbackDate) }
                     .getOrElse { CsvImportResult(0, preview.rowCount, listOf(it.message ?: "Import failed")) } }
                 importPreview = null
-            }) { Text("Import") },
+            }) { Text("Import") } },
             dismissButton = { TextButton(onClick = { importPreview = null }) { Text("Cancel") } },
         )
     }
@@ -522,7 +522,7 @@ private fun FoodEditorDialog(initial: FoodEntity?, existingFoods: List<FoodEntit
                 calories = numbers[0]!!, fat = numbers[1]!!, saturatedFat = numbers[2]!!, carbohydrates = numbers[3]!!,
                 sugars = numbers[4]!!, protein = numbers[5]!!, fiber = numbers[6]!!, omega3 = numbers[7]!!, omega6 = numbers[8]!!,
             ), basis))
-        }) { Text("Save") },
+        }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
@@ -592,7 +592,7 @@ private fun RecipeEditorDialog(
             runCatching { calculateRecipe(RecipeDraft(name, yieldValue, ingredients)) }
                 .onSuccess { onSave(name.trim(), yieldValue, ingredients) }
                 .onFailure { error = it.message ?: "The recipe is invalid." }
-        }) { Text("Save recipe") },
+        }) { Text("Save recipe") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
